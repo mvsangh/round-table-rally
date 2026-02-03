@@ -96,6 +96,9 @@ class DatabaseHelper {
     Database db = await instance.database;
     List<Map<String, dynamic>> maps =
         await db.query('checkpoints', where: 'id = ?', whereArgs: [id]);
+    if (maps.isEmpty) {
+      return "None";
+    }
     return maps[0]['checkpoint_name'];
   }
 
@@ -105,9 +108,10 @@ class DatabaseHelper {
     await db.delete('scandata');
   }
 
-  Future<int>totalUniqueScannedData() async {
+  Future<int> totalUniqueScannedData() async {
     Database db = await instance.database;
-    List<Map<String, dynamic>> maps = await db.rawQuery('SELECT COUNT(DISTINCT data) FROM scandata');
+    List<Map<String, dynamic>> maps =
+        await db.rawQuery('SELECT COUNT(DISTINCT data) FROM scandata');
     return maps[0]['COUNT(DISTINCT data)'];
   }
 }

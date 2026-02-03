@@ -41,36 +41,65 @@ class _HealthCheckState extends State<HealthCheck> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-//    _changeIconToCheck();
-    Future.delayed(const Duration(seconds: 2), () {
-      _checkLocationServiceStatus().then((value) {
-        GeoLocation().determineLocation().then((value) {
-          _latitude = value.latitude;
-          _longitude = value.longitude;
-          _insertCheckpointsToDb().whenComplete(() {
-            getCurrentCheckpoint().then((value) {
-              saveCurrentCheckpointId(value.id, value.checkpoint_name)
-                  .whenComplete(() {
-                setState(() {
-                  print("Value recived: ${value.checkpoint_name}  ");
-                  currentCheckpoint = value;
-                  print(
-                      "Current Checkpoint: ${currentCheckpoint.checkpoint_name}");
-                  _checkpointLoading = false;
-                  Future.delayed(const Duration(seconds: 1), () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (context) => HomePage()),
-                    );
-                  });
-                });
-              });
-            });
-          });
-        });
+    _initializeApp();
+  }
+
+  Future<void> _initializeApp() async {
+    try {
+      print("Starting app initialization");
+      await Future.delayed(const Duration(seconds: 2));
+
+      // Check location service status
+      print("Checking location service status");
+      await _checkLocationServiceStatus();
+
+      // Get current location
+      print("Getting current location");
+      Position position = await GeoLocation().determineLocation();
+      _latitude = position.latitude;
+      _longitude = position.longitude;
+      print("Location obtained: lat=$_latitude, lng=$_longitude");
+
+      // Insert checkpoints to database
+      print("Inserting checkpoints to database");
+      await _insertCheckpointsToDb();
+      print("Checkpoints inserted");
+
+      // Get current checkpoint
+      print("Getting current checkpoint");
+      Checkpoint checkpoint = await getCurrentCheckpoint();
+      print("Current checkpoint obtained: ${checkpoint.checkpoint_name}");
+      if (checkpoint.id != null) {
+        await saveCurrentCheckpointId(
+            checkpoint.id!, checkpoint.checkpoint_name);
+      } else {
+        // Save default values when no checkpoint is found
+        await saveCurrentCheckpointId(0, "None");
+      }
+
+      setState(() {
+        print("Value received: ${checkpoint.checkpoint_name}");
+        currentCheckpoint = checkpoint;
+        print("Current Checkpoint: ${currentCheckpoint.checkpoint_name}");
+        _checkpointLoading = false;
       });
-    });
+
+      // Navigate to HomePage after a short delay
+      print("Preparing to navigate to HomePage");
+      await Future.delayed(const Duration(seconds: 1));
+      if (mounted) {
+        print("Navigating to HomePage");
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => HomePage()),
+        );
+      }
+    } catch (e) {
+      print("Error during initialization: $e");
+      setState(() {
+        _checkpointLoading = false;
+      });
+    }
   }
 
   @override
